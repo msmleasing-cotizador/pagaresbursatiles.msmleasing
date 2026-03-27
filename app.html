@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador de Pagarés Bursátiles</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f0e;
+    --surface: #141714;
+    --surface2: #1c201b;
+    --border: #2a2f29;
+    --accent: #b8f55a;
+    --accent2: #7acc2a;
+    --text: #e8ede6;
+    --muted: #6b7568;
+    --danger: #f55a5a;
+    --gold: #f5d05a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 32px 24px;
+    line-height: 1.5;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo-area h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .logo-area h1 span {
+    color: var(--accent);
+  }
+
+  .logo-area p {
+    color: var(--muted);
+    font-size: 0.75rem;
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Controls panel */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="date"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    color-scheme: dark;
+  }
+
+  input[type="date"]:focus {
+    border-color: var(--accent);
+  }
+
+  .input-suffix {
+    position: relative;
+  }
+
+  .input-suffix input { padding-right: 40px; }
+
+  .input-suffix span {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  /* Summary cards */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .card.highlight {
+    border-color: var(--accent);
+    background: rgba(184,245,90,0.05);
+  }
+
+  .card-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .card-value {
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .card.highlight .card-value {
+    color: var(--accent);
+  }
+
+  .card-value.neg { color: var(--danger); }
+  .card-value.gold { color: var(--gold); }
+
+  .card-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Table */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .table-header h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 1rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  .export-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .export-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  thead th {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 16px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  thead th:first-child { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(42,47,41,0.5);
+    transition: background 0.1s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  tbody td {
+    padding: 11px 16px;
+    text-align: right;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  tbody td:first-child {
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .price-cell { color: var(--accent); }
+  .importe-cell { color: var(--gold); }
+
+  tfoot td {
+    padding: 14px 16px;
+    font-weight: 500;
+    text-align: right;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+
+  tfoot td:first-child {
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  tfoot .price-cell { color: var(--accent); }
+  tfoot .importe-cell { color: var(--gold); }
+
+  /* Pill indicator */
+  .days-pill {
+    display: inline-block;
+    background: var(--surface2);
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* Range slider visual for rate */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    margin-top: 8px;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .rate-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .rate-big {
+    font-size: 1.8rem;
+    font-weight: 500;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  @media (max-width: 600px) {
+    .logo-area h1 { font-size: 1.6rem; }
+    .card-value { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-area">
+      <h1>Pagarés<span>.</span></h1>
+      <p>Cotizador Bursátil · Instrumento Bullet</p>
+    </div>
+    <div class="tag">USD · Tasa fija</div>
+  </header>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Cantidad de pagarés</label>
+      <input type="number" id="nPagares" min="1" max="60" value="31" step="1">
+    </div>
+
+    <div class="ctrl-group">
+      <label>Importe bruto total (USD)</label>
+      <div class="input-suffix">
+        <input type="number" id="importeTotal" min="1" value="109661.46" step="0.01">
+        <span>USD</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Frecuencia de vencimientos</label>
+      <select id="frecuencia" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'DM Mono',monospace;font-size:1rem;padding:10px 14px;width:100%;outline:none;">
+        <option value="monthly" selected>Mensual</option>
+        <option value="bimonthly">Bimestral</option>
+        <option value="quarterly">Trimestral</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Fecha de emisión</label>
+      <input type="date" id="fechaEmision" value="2026-03-27">
+    </div>
+
+    <div class="ctrl-group" style="grid-column: span 1;">
+      <div class="rate-display">
+        <label>Tasa nominal anual</label>
+        <span class="rate-big" id="rateLabel">7.50%</span>
+      </div>
+      <input type="range" id="tasaSlider" min="1" max="30" step="0.25" value="7.5">
+      <input type="number" id="tasaInput" min="0.01" max="99" step="0.25" value="7.5" style="margin-top:8px;">
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="summary">
+    <div class="card highlight">
+      <div class="card-label">Importe bruto total</div>
+      <div class="card-value" id="sumImporte">—</div>
+      <div class="card-sub">Lo que recibís al emitir</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Monto nominal por pagaré</div>
+      <div class="card-value gold" id="montoCalc">—</div>
+      <div class="card-sub">Calculado automáticamente</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Valor nominal total</div>
+      <div class="card-value" id="sumNominal">—</div>
+      <div class="card-sub">N × monto nominal</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Descuento total</div>
+      <div class="card-value neg" id="sumDescuento">—</div>
+      <div class="card-sub">Nominal − Importe</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Precio promedio</div>
+      <div class="card-value" id="avgPrecio">—</div>
+      <div class="card-sub">Promedio simple</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Primer vencimiento</div>
+      <div class="card-value" id="primerVto" style="font-size:1rem;padding-top:4px;">—</div>
+      <div class="card-sub" id="primerDias">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Último vencimiento</div>
+      <div class="card-value" id="ultimoVto" style="font-size:1rem;padding-top:4px;">—</div>
+      <div class="card-sub" id="ultimoDias">—</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <h2>Detalle por pagaré</h2>
+      <button class="export-btn" onclick="exportCSV()">↓ Exportar CSV</button>
+    </div>
+    <div class="table-scroll">
+      <table id="tablaData">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Vencimiento</th>
+            <th>Días</th>
+            <th>Monto</th>
+            <th>Precio (%)</th>
+            <th>Importe bruto</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ---- Helpers ----
+  const fmt2 = v => v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt3 = v => v.toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const fmtDate = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  // Avanzar al siguiente día hábil aproximado (salteando sábado y domingo)
+  // Los vencimientos reales se ajustan al siguiente día hábil si cae en fin de semana
+  function nextBusinessDay(date) {
+    const d = new Date(date);
+    const day = d.getDay();
+    if (day === 6) d.setDate(d.getDate() + 2);
+    else if (day === 0) d.setDate(d.getDate() + 1);
+    return d;
+  }
+
+  function addMonths(date, n) {
+    const d = new Date(date);
+    d.setMonth(d.getMonth() + n);
+    return d;
+  }
+
+  // Precio bullet: P = 100 / (1 + tasa * dias/365)
+  function calcPrecio(tna, dias) {
+    return 100 / (1 + (tna / 100) * (dias / 365));
+  }
+
+  function diffDias(d1, d2) {
+    return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+  }
+
+  // ---- Core calculation ----
+  function recalcular() {
+    const n = Math.max(1, parseInt(document.getElementById('nPagares').value) || 1);
+    const importeTotal = parseFloat(document.getElementById('importeTotal').value) || 109661.46;
+    const tna = parseFloat(document.getElementById('tasaInput').value) || 7.5;
+    const frecuencia = document.getElementById('frecuencia').value;
+    const emisionVal = document.getElementById('fechaEmision').value;
+
+    const today = emisionVal ? new Date(emisionVal + 'T00:00:00') : new Date();
+    const step = frecuencia === 'monthly' ? 1 : frecuencia === 'bimonthly' ? 2 : 3;
+
+    // Primero calcular precios para todos los vencimientos
+    let precios = [];
+    let vtos = [];
+    let diasArr = [];
+    for (let i = 1; i <= n; i++) {
+      const vtoBase = addMonths(today, i * step);
+      const vto = nextBusinessDay(vtoBase);
+      const dias = diffDias(today, vto);
+      const precio = calcPrecio(tna, dias);
+      precios.push(precio);
+      vtos.push(vto);
+      diasArr.push(dias);
+    }
+
+    // Monto nominal uniforme: M = importeTotal / Σ(Pi/100)
+    const sumPrecios = precios.reduce((a, p) => a + p / 100, 0);
+    const monto = importeTotal / sumPrecios;
+
+    let rows = [];
+    let sumImporte = 0;
+    for (let i = 0; i < n; i++) {
+      const importe = monto * precios[i] / 100;
+      sumImporte += importe;
+      rows.push({ idx: i + 1, vto: vtos[i], dias: diasArr[i], monto, precio: precios[i], importe });
+    }
+
+    const sumNominal = monto * n;
+    const descuento = sumNominal - sumImporte;
+    const avgPrecio = precios.reduce((a, p) => a + p, 0) / precios.length;
+
+    // Update summary
+    document.getElementById('sumImporte').textContent = 'USD ' + fmt2(sumImporte);
+    document.getElementById('sumNominal').textContent = 'USD ' + fmt2(sumNominal);
+    document.getElementById('sumDescuento').textContent = 'USD ' + fmt2(descuento);
+    document.getElementById('avgPrecio').textContent = fmt3(avgPrecio);
+    document.getElementById('montoCalc').textContent = 'USD ' + fmt2(monto);
+
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    document.getElementById('primerVto').textContent = fmtDate(first.vto);
+    document.getElementById('primerDias').textContent = first.dias + ' días desde emisión';
+    document.getElementById('ultimoVto').textContent = fmtDate(last.vto);
+    document.getElementById('ultimoDias').textContent = last.dias + ' días desde emisión';
+
+    // Render table
+    const tbody = document.getElementById('tbody');
+    tbody.innerHTML = '';
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.idx}</td>
+        <td>${fmtDate(r.vto)}</td>
+        <td><span class="days-pill">${r.dias}d</span></td>
+        <td>USD ${fmt2(r.monto)}</td>
+        <td class="price-cell">${fmt3(r.precio)}</td>
+        <td class="importe-cell">USD ${fmt2(r.importe)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Footer
+    const tfoot = document.getElementById('tfoot');
+    tfoot.innerHTML = `
+      <tr>
+        <td colspan="3">TOTAL · ${n} pagarés</td>
+        <td>USD ${fmt2(sumNominal)}</td>
+        <td class="price-cell">${fmt3(avgPrecio)}</td>
+        <td class="importe-cell">USD ${fmt2(sumImporte)}</td>
+      </tr>
+    `;
+
+    window._rows = rows;
+    window._meta = { tna, monto, n };
+  }
+
+  // ---- Sync slider & input ----
+  document.getElementById('tasaSlider').addEventListener('input', function() {
+    document.getElementById('tasaInput').value = this.value;
+    document.getElementById('rateLabel').textContent = parseFloat(this.value).toFixed(2) + '%';
+    recalcular();
+  });
+
+  document.getElementById('tasaInput').addEventListener('input', function() {
+    const v = Math.min(30, Math.max(0.01, parseFloat(this.value) || 7.5));
+    document.getElementById('tasaSlider').value = v;
+    document.getElementById('rateLabel').textContent = v.toFixed(2) + '%';
+    recalcular();
+  });
+
+  ['nPagares', 'importeTotal', 'fechaEmision', 'frecuencia'].forEach(id => {
+    document.getElementById(id).addEventListener('input', recalcular);
+    document.getElementById(id).addEventListener('change', recalcular);
+  });
+
+  // ---- CSV Export ----
+  function exportCSV() {
+    const rows = window._rows || [];
+    const m = window._meta || {};
+    let csv = `Pagaré,Vencimiento,Días,Monto USD,Precio (%),Importe Bruto USD\n`;
+    rows.forEach(r => {
+      csv += `${r.idx},${fmtDate(r.vto)},${r.dias},${r.monto.toFixed(2)},${r.precio.toFixed(3)},${r.importe.toFixed(2)}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'pagares_cotizacion.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Init
+  recalcular();
+</script>
+</body>
+</html>
